@@ -133,12 +133,16 @@ fun ChatScreen(viewModel: com.example.scheduleorganizer.ui.MainViewModel) {
             var showProviderDialog by remember { mutableStateOf(false) }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 Text("Provider: ", modifier = Modifier.padding(end = 8.dp))
-                Button(onClick = { selectedProvider = AISettings.Provider.LOCAL; AISettings.setProvider(context, AISettings.Provider.LOCAL) }, colors = ButtonDefaults.buttonColors(containerColor = if (selectedProvider == AISettings.Provider.LOCAL) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)) {
-                    Text("Local")
+                if (selectedProvider == AISettings.Provider.LOCAL) {
+                    Button(onClick = { selectedProvider = AISettings.Provider.LOCAL; AISettings.setProvider(context, AISettings.Provider.LOCAL) }) { Text("Local") }
+                } else {
+                    OutlinedButton(onClick = { selectedProvider = AISettings.Provider.LOCAL; AISettings.setProvider(context, AISettings.Provider.LOCAL) }) { Text("Local") }
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                Button(onClick = { selectedProvider = AISettings.Provider.OPENAI; showProviderDialog = true }, colors = ButtonDefaults.buttonColors(containerColor = if (selectedProvider == AISettings.Provider.OPENAI) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)) {
-                    Text("OpenAI")
+                if (selectedProvider == AISettings.Provider.OPENAI) {
+                    Button(onClick = { selectedProvider = AISettings.Provider.OPENAI; showProviderDialog = true }) { Text("OpenAI") }
+                } else {
+                    OutlinedButton(onClick = { selectedProvider = AISettings.Provider.OPENAI; showProviderDialog = true }) { Text("OpenAI") }
                 }
             }
 

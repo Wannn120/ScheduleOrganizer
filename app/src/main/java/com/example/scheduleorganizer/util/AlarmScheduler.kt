@@ -11,6 +11,15 @@ import java.util.*
 object AlarmScheduler {
     // Request Code Constants
     private const val RC_SCHEDULE_PREFIX = 1000
+
+    /** Wraps setExactAndAllowWhileIdle; silently skips if SCHEDULE_EXACT_ALARM is not granted. */
+    private fun trySetExactAlarm(alarmManager: AlarmManager, triggerAtMillis: Long, pendingIntent: PendingIntent) {
+        try {
+            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+        } catch (e: SecurityException) {
+            // SCHEDULE_EXACT_ALARM permission not granted — alarm skipped gracefully
+        }
+    }
     private const val RC_TASK_PREFIX = 20000
     private const val OFFSET_EARLY = 0
     private const val OFFSET_EXACT = 10000
@@ -59,7 +68,7 @@ object AlarmScheduler {
                 exactIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, exactTime.timeInMillis, exactPendingIntent)
+            trySetExactAlarm(alarmManager, exactTime.timeInMillis, exactPendingIntent)
 
             // 2. Schedule Early Alarm (if applicable)
             if (earlyMinutes > 0) {
@@ -76,7 +85,7 @@ object AlarmScheduler {
                         earlyIntent,
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                     )
-                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, earlyTime.timeInMillis, earlyPendingIntent)
+                    trySetExactAlarm(alarmManager, earlyTime.timeInMillis, earlyPendingIntent)
                 }
             }
         }
@@ -128,7 +137,7 @@ object AlarmScheduler {
                 exactIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, task.dueDate, exactPendingIntent)
+            trySetExactAlarm(alarmManager, task.dueDate, exactPendingIntent)
         }
 
         // 2. Early Alarm
@@ -145,7 +154,7 @@ object AlarmScheduler {
                     earlyIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
-                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, earlyTime, earlyPendingIntent)
+                trySetExactAlarm(alarmManager, earlyTime, earlyPendingIntent)
             }
         }
     }
@@ -194,7 +203,7 @@ object AlarmScheduler {
             exactIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextExact.timeInMillis, exactPendingIntent)
+        trySetExactAlarm(alarmManager, nextExact.timeInMillis, exactPendingIntent)
 
         // Schedule next early
         if (earlyMinutes > 0) {
@@ -216,7 +225,7 @@ object AlarmScheduler {
                 earlyIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextEarly.timeInMillis, earlyPendingIntent)
+            trySetExactAlarm(alarmManager, nextEarly.timeInMillis, earlyPendingIntent)
         }
     }
 }

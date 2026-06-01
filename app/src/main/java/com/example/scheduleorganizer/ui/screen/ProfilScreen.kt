@@ -188,12 +188,16 @@ fun ProfilScreen(viewModel: MainViewModel) {
                     Text("Pilih provider:" )
                     Spacer(modifier = Modifier.height(8.dp))
                     Row {
-                        Button(onClick = { selectedProvider = AISettings.Provider.LOCAL }, colors = ButtonDefaults.buttonColors(containerColor = if (selectedProvider == AISettings.Provider.LOCAL) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)) {
-                            Text("Local")
+                        if (selectedProvider == AISettings.Provider.LOCAL) {
+                            Button(onClick = { selectedProvider = AISettings.Provider.LOCAL }) { Text("Local") }
+                        } else {
+                            OutlinedButton(onClick = { selectedProvider = AISettings.Provider.LOCAL }) { Text("Local") }
                         }
                         Spacer(modifier = Modifier.width(8.dp))
-                        Button(onClick = { selectedProvider = AISettings.Provider.OPENAI }, colors = ButtonDefaults.buttonColors(containerColor = if (selectedProvider == AISettings.Provider.OPENAI) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)) {
-                            Text("OpenAI")
+                        if (selectedProvider == AISettings.Provider.OPENAI) {
+                            Button(onClick = { selectedProvider = AISettings.Provider.OPENAI }) { Text("OpenAI") }
+                        } else {
+                            OutlinedButton(onClick = { selectedProvider = AISettings.Provider.OPENAI }) { Text("OpenAI") }
                         }
                     }
                     Spacer(modifier = Modifier.height(12.dp))
