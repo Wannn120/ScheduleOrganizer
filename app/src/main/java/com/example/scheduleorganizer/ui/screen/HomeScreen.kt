@@ -257,7 +257,7 @@ fun HeaderSection(profile: UserProfile?) {
     ) {
         Column {
             Text(
-                text = "⏱ Tempo",
+                text = "⏱ Schedule Organizer",
                 color = Color.White,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.ExtraBold,

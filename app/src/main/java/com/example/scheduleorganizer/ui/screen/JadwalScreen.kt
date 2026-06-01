@@ -112,7 +112,7 @@ fun HeaderSectionJadwal() {
     ) {
         Column {
             Text(
-                text = "📋 Jadwal Harian",
+                text = "📋 Schedule Organizer",
                 color = Color.White,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.ExtraBold,
