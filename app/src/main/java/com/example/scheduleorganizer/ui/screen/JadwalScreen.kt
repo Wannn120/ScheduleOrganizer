@@ -19,11 +19,27 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.scheduleorganizer.data.entity.Schedule
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import com.example.scheduleorganizer.ui.theme.TempoIndigo
+import com.example.scheduleorganizer.ui.theme.TempoPurple
+import com.example.scheduleorganizer.ui.theme.TempoViolet
+import com.example.scheduleorganizer.ui.theme.TempoGreen
+import com.example.scheduleorganizer.ui.theme.TempoAmber
+import com.example.scheduleorganizer.ui.theme.TempoPink
+import androidx.compose.runtime.collectAsState
+import java.text.SimpleDateFormat
+import java.util.*
 import com.example.scheduleorganizer.ui.MainViewModel
 
 @Composable
 fun JadwalScreen(viewModel: MainViewModel) {
     val schedules by viewModel.allSchedules.collectAsState()
+    val activeSchedules = schedules.filter { it.isActive }.sortedBy { it.time }
 
     LazyColumn(
         modifier = Modifier
@@ -38,45 +54,76 @@ fun JadwalScreen(viewModel: MainViewModel) {
         }
         item {
             Text(
-                text = "⏰ Jadwal Hari Ini",
+                text = "Timeline Hari Ini",
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(16.dp),
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp
             )
         }
-        items(schedules) { schedule ->
-            ScheduleItem(schedule)
+        if (activeSchedules.isEmpty()) {
+            item {
+                EmptyTimelineState()
+            }
+        } else {
+            items(activeSchedules) { schedule ->
+                TimelineItem(schedule)
+            }
+        }
+        item {
+            Spacer(modifier = Modifier.height(100.dp))
         }
     }
 }
 
 @Composable
+fun EmptyTimelineState() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(40.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(text = "📋", fontSize = 48.sp)
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = "Belum ada jadwal.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 13.sp,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
 fun HeaderSectionJadwal() {
+    val now = Date()
+    val dateLabel = SimpleDateFormat("EEEE, d MMM yyyy", Locale("id")).format(now)
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(150.dp)
             .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.primary,
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
-                    )
+                brush = Brush.linearGradient(
+                    colors = listOf(TempoIndigo, TempoPurple)
                 )
             )
-            .padding(24.dp)
+            .padding(top = 52.dp, start = 20.dp, end = 20.dp, bottom = 20.dp)
     ) {
         Column {
             Text(
-                text = "Jadwal",
+                text = "📋 Jadwal Harian",
                 color = Color.White,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold
+                fontSize = 22.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = (-0.5).sp
             )
             Text(
-                text = "Sabtu, 23 Mei 2026",
+                text = dateLabel,
                 color = Color.White.copy(alpha = 0.8f),
-                fontSize = 16.sp
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 8.dp)
             )
         }
     }
@@ -84,12 +131,18 @@ fun HeaderSectionJadwal() {
 
 @Composable
 fun CalendarSection() {
+    var calendarMonth by remember { mutableStateOf(Calendar.getInstance().get(Calendar.MONTH)) }
+    var calendarYear by remember { mutableStateOf(Calendar.getInstance().get(Calendar.YEAR)) }
+    
+    val months = listOf("Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember")
+
     Card(
         modifier = Modifier
             .padding(16.dp)
             .fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -97,89 +150,182 @@ fun CalendarSection() {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = "←", fontSize = 20.sp)
-                Text(text = "Mei 2026", fontWeight = FontWeight.Bold)
-                Text(text = "→", fontSize = 20.sp)
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            // Simplified grid for days of week
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
-                listOf("Min", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu").forEach { day ->
-                    Text(text = day.take(3), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                IconButton(
+                    onClick = {
+                        if (calendarMonth == 0) {
+                            calendarMonth = 11
+                            calendarYear--
+                        } else {
+                            calendarMonth--
+                        }
+                    },
+                    modifier = Modifier.size(28.dp).background(MaterialTheme.colorScheme.background, RoundedCornerShape(8.dp))
+                ) {
+                    Text(text = "‹", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
+                
+                Text(
+                    text = "${months[calendarMonth]} $calendarYear",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
+                )
+                
+                IconButton(
+                    onClick = {
+                        if (calendarMonth == 11) {
+                            calendarMonth = 0
+                            calendarYear++
+                        } else {
+                            calendarMonth++
+                        }
+                    },
+                    modifier = Modifier.size(28.dp).background(MaterialTheme.colorScheme.background, RoundedCornerShape(8.dp))
+                ) {
+                    Text(text = "›", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 }
             }
+            
+            Spacer(modifier = Modifier.height(12.dp))
+            
+            val days = listOf("Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab")
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
+                days.forEach { day ->
+                    Text(
+                        text = day,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+            
             Spacer(modifier = Modifier.height(8.dp))
-            // Very simplified calendar grid (just a few rows)
-            // In a real app, this would be a proper calendar logic
-            for (i in 0..4) {
+            
+            val cal = Calendar.getInstance().apply {
+                set(Calendar.YEAR, calendarYear)
+                set(Calendar.MONTH, calendarMonth)
+                set(Calendar.DAY_OF_MONTH, 1)
+            }
+            val firstDayOfWeek = cal.get(Calendar.DAY_OF_WEEK) - 1
+            val daysInMonth = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+            val today = Calendar.getInstance()
+            val isCurrentMonth = today.get(Calendar.MONTH) == calendarMonth && today.get(Calendar.YEAR) == calendarYear
+            
+            var currentDay = 1
+            for (row in 0..5) {
+                if (currentDay > daysInMonth) break
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
-                    for (j in 1..7) {
-                        val dayNum = i * 7 + j
-                        if (dayNum <= 31) {
-                            val isSelected = dayNum == 23
+                    for (col in 0..6) {
+                        if ((row == 0 && col < firstDayOfWeek) || currentDay > daysInMonth) {
+                            Spacer(modifier = Modifier.size(32.dp).weight(1f))
+                        } else {
+                            val isToday = isCurrentMonth && today.get(Calendar.DAY_OF_MONTH) == currentDay
                             Box(
                                 modifier = Modifier
                                     .size(32.dp)
-                                    .background(
-                                        if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                        RoundedCornerShape(8.dp)
-                                    ),
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (isToday) TempoIndigo else Color.Transparent)
+                                    .clickable { /* Date selection logic */ },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "$dayNum",
-                                    color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface
+                                    text = "$currentDay",
+                                    fontSize = 12.sp,
+                                    fontWeight = if (isToday) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isToday) Color.White else MaterialTheme.colorScheme.onSurface
                                 )
                             }
-                        } else {
-                            Spacer(modifier = Modifier.size(32.dp))
+                            currentDay++
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(4.dp))
             }
         }
     }
 }
 
 @Composable
-fun ScheduleItem(schedule: Schedule) {
-    Card(
+fun TimelineItem(schedule: Schedule) {
+    val categoryColor = when (schedule.category.lowercase()) {
+        "study" -> TempoIndigo
+        "class" -> TempoViolet
+        "sport" -> TempoGreen
+        "rest" -> TempoAmber
+        "personal" -> TempoPink
+        else -> TempoIndigo
+    }
+
+    Row(
         modifier = Modifier
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            .padding(horizontal = 16.dp)
+            .height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text = schedule.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text(text = schedule.time, color = MaterialTheme.colorScheme.primary)
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .background(MaterialTheme.colorScheme.secondary, RoundedCornerShape(4.dp))
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                ) {
-                    Text(text = schedule.category, color = Color.White, fontSize = 10.sp)
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Hari: ${formatScheduleDays(schedule.days)}",
-                    fontSize = 10.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = if (schedule.isActive) "Aktif" else "Nonaktif",
-                fontSize = 10.sp,
-                color = if (schedule.isActive) MaterialTheme.colorScheme.primary else Color.Gray
+        // Time Label
+        Text(
+            text = schedule.time,
+            modifier = Modifier
+                .width(48.dp)
+                .padding(top = 12.dp),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Right
+        )
+        
+        // Dot and Line
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxHeight()
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(12.dp)
+                    .clip(CircleShape)
+                    .background(categoryColor)
+                    .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape)
+                    .padding(2.dp)
+                    .background(categoryColor) // Just to ensure visibility
             )
+            Box(
+                modifier = Modifier
+                    .width(2.dp)
+                    .fillMaxHeight()
+                    .background(MaterialTheme.colorScheme.outlineVariant)
+            )
+        }
+        
+        // Card Content
+        Card(
+            modifier = Modifier
+                .weight(1f)
+                .padding(bottom = 16.dp),
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        ) {
+            Box {
+                // Left border indication
+                Box(modifier = Modifier.fillMaxHeight().width(3.dp).background(categoryColor))
+                
+                Column(modifier = Modifier.padding(12.dp).padding(start = 3.dp)) {
+                    Text(
+                        text = schedule.title,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = schedule.category,
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+            }
         }
     }
 }

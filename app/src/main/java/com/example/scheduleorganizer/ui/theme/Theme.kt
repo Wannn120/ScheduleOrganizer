@@ -7,36 +7,41 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 private val DarkColorScheme = darkColorScheme(
-    primary = PurplePrimary,
-    secondary = PurpleLight,
-    tertiary = PurpleDark,
+    primary = TempoIndigo,
+    secondary = TempoViolet,
+    tertiary = TempoPurple,
     background = BackgroundDark,
     surface = CardBackgroundDark,
-    onPrimary = CardBackgroundLight,
-    onSecondary = CardBackgroundLight,
-    onTertiary = CardBackgroundLight,
+    onPrimary = Color.White,
+    onSecondary = Color.White,
+    onTertiary = Color.White,
     onBackground = TextPrimaryDark,
     onSurface = TextPrimaryDark,
-    onSurfaceVariant = TextSecondaryDark
+    onSurfaceVariant = TextSecondaryDark,
+    outline = BorderDark,
+    outlineVariant = MutedDark
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = PurplePrimary,
-    secondary = PurpleLight,
-    tertiary = PurpleDark,
+    primary = TempoIndigo,
+    secondary = TempoViolet,
+    tertiary = TempoPurple,
     background = BackgroundLight,
     surface = CardBackgroundLight,
-    onPrimary = CardBackgroundLight,
-    onSecondary = CardBackgroundLight,
-    onTertiary = CardBackgroundLight,
+    onPrimary = Color.White,
+    onSecondary = Color.White,
+    onTertiary = Color.White,
     onBackground = TextPrimaryLight,
     onSurface = TextPrimaryLight,
-    onSurfaceVariant = TextSecondaryLight
+    onSurfaceVariant = TextSecondaryLight,
+    outline = BorderLight,
+    outlineVariant = MutedLight
 )
 
 @Composable

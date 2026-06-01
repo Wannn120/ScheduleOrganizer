@@ -32,19 +32,35 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.BorderStroke
+import com.example.scheduleorganizer.ui.theme.TempoViolet
+import com.example.scheduleorganizer.ui.theme.TempoGreen
+import com.example.scheduleorganizer.ui.theme.TempoPink
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.scheduleorganizer.data.entity.Schedule
 import com.example.scheduleorganizer.data.entity.UserProfile
 import com.example.scheduleorganizer.ui.MainViewModel
 import com.example.scheduleorganizer.ui.component.EditScheduleDialog
+import com.example.scheduleorganizer.ui.theme.GreenPriorityBg
+import com.example.scheduleorganizer.ui.theme.RedPriorityBg
+import com.example.scheduleorganizer.ui.theme.TempoAmber
+import com.example.scheduleorganizer.ui.theme.TempoIndigo
+import com.example.scheduleorganizer.ui.theme.TempoPurple
+import com.example.scheduleorganizer.ui.theme.TempoRed
 import com.example.scheduleorganizer.util.AlarmScheduler
 import com.example.scheduleorganizer.util.ConsistencyManager
 import com.example.scheduleorganizer.util.DailyNotesManager
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun HomeScreen(viewModel: MainViewModel, onOpenNotes: () -> Unit) {
@@ -219,40 +235,67 @@ fun HomeScreen(viewModel: MainViewModel, onOpenNotes: () -> Unit) {
 
 @Composable
 fun HeaderSection(profile: UserProfile?) {
+    val dateStr = SimpleDateFormat("EEEE, d MMM", Locale("id")).format(Date())
+    val timeStr = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+    val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+    val greeting = when {
+        hour in 4..10 -> "Selamat Pagi"
+        hour in 11..14 -> "Selamat Siang"
+        hour in 15..17 -> "Selamat Sore"
+        else -> "Selamat Malam"
+    }
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(220.dp)
             .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.primary,
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
-                    )
+                brush = Brush.linearGradient(
+                    colors = listOf(TempoIndigo, TempoPurple)
                 )
             )
-            .padding(24.dp)
+            .padding(top = 52.dp, start = 20.dp, end = 20.dp, bottom = 28.dp)
     ) {
         Column {
             Text(
-                text = "Schedule Organizer",
-                color = Color.White,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "Manajemen waktu yang efisien",
-                color = Color.White.copy(alpha = 0.8f),
-                fontSize = 14.sp
-            )
-            Spacer(modifier = Modifier.height(20.dp))
-            Text(
-                text = "Selamat Siang, ${profile?.name ?: "User"} 👋",
+                text = "⏱ Tempo",
                 color = Color.White,
                 fontSize = 22.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = (-0.5).sp
+            )
+            Text(
+                text = "Atur Harimu, Tingkatkan Produktivitasmu",
+                color = Color.White.copy(alpha = 0.7f),
+                fontSize = 11.sp
+            )
+            Spacer(modifier = Modifier.height(18.dp))
+            Text(
+                text = "$greeting, ${profile?.name ?: "Rizky"} 👋",
+                color = Color.White,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Bold
             )
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TimeChip(text = dateStr)
+                TimeChip(text = timeStr)
+            }
         }
+    }
+}
+
+@Composable
+fun TimeChip(text: String) {
+    Surface(
+        color = Color.White.copy(alpha = 0.15f),
+        shape = RoundedCornerShape(20.dp)
+    ) {
+        Text(
+            text = text,
+            color = Color.White.copy(alpha = 0.8f),
+            fontSize = 12.sp,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+        )
     }
 }
 
@@ -263,20 +306,31 @@ fun DailyNotesPreview(note: String, onOpenNotes: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .fillMaxWidth()
             .clickable { onOpenNotes() },
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(text = "📝 Catatan Harian", fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(text = "📝", fontSize = 18.sp)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(text = "Catatan Harian", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            }
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = if (note.isBlank()) "Tulis catatan harianmu di halaman Notes." else note,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 3
+                maxLines = 3,
+                fontSize = 13.sp
             )
             Spacer(modifier = Modifier.height(8.dp))
-            Text(text = "Ketuk untuk membuka Notes", color = MaterialTheme.colorScheme.primary)
+            Text(
+                text = "Ketuk untuk membuka Notes",
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium
+            )
         }
     }
 }
@@ -287,23 +341,50 @@ fun ConsistencySection(count: Int) {
         modifier = Modifier
             .padding(16.dp)
             .fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            Text(text = "🔥", fontSize = 32.sp)
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = "🔥", fontSize = 24.sp)
-                Text(text = "$count", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Text(text = "Konsisten", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    text = "$count",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "Hari Produktif Berturut-turut",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    val activeDots = count % 7.let { if (it == 0 && count > 0) 7 else it }
+                    repeat(7) { index ->
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(if (index < activeDots) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
+                        )
+                    }
+                }
             }
             Text(
-                text = "\"Mulai sekarang, bukan nanti.\"",
-                modifier = Modifier.weight(2f),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                text = "\"Konsistensi adalah kunci.\"",
+                modifier = Modifier.width(120.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                textAlign = TextAlign.End,
+                lineHeight = 14.sp
             )
         }
     }
@@ -315,46 +396,55 @@ fun FocusSessionSection(time: Int, durationMinutes: Int, isRunning: Boolean, onT
         modifier = Modifier
             .padding(horizontal = 16.dp)
             .fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1.5f)) {
+            Column(modifier = Modifier.weight(1f)) {
                 val minutes = time / 60
                 val seconds = time % 60
                 Text(
                     text = String.format("%02d:%02d", minutes, seconds),
                     fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
                     softWrap = false
                 )
-                Text(text = "Fokus Session", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                Text(text = "Fokus Session", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
             }
-            IconButton(
-                onClick = onToggle,
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp))
-            ) {
-                Icon(if (isRunning) Icons.Default.Pause else Icons.Default.PlayArrow, contentDescription = null, tint = Color.White)
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            IconButton(
-                onClick = onReset,
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
-            ) {
-                Icon(Icons.Default.Refresh, contentDescription = null)
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            OutlinedButton(onClick = onAdjustDuration) {
-                Text("Durasi: ${durationMinutes}m")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                IconButton(
+                    onClick = onToggle,
+                    modifier = Modifier
+                        .size(36.dp)
+                        .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp))
+                ) {
+                    Text(if (isRunning) "⏸" else "▶", color = Color.White, fontSize = 16.sp)
+                }
+                IconButton(
+                    onClick = onReset,
+                    modifier = Modifier
+                        .size(36.dp)
+                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp))
+                ) {
+                    Text("↺", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp)
+                }
+                Surface(
+                    modifier = Modifier
+                        .height(36.dp)
+                        .clickable { onAdjustDuration() },
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp)) {
+                        Text("${durationMinutes}m", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
             }
         }
     }
@@ -366,27 +456,27 @@ fun MataKuliahSection(courses: List<com.example.scheduleorganizer.data.entity.Co
         Text(
             text = "📚 Mata Kuliah",
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(16.dp),
-            fontWeight = FontWeight.Bold
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp
         )
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item {
-                FilterChip(
-                    selected = selectedCourseId == null,
-                    onClick = { onCourseSelected(null) },
-                    label = { Text("Semua") },
-                    shape = RoundedCornerShape(20.dp)
+                SubjectChip(
+                    name = "Semua",
+                    isActive = selectedCourseId == null,
+                    onClick = { onCourseSelected(null) }
                 )
             }
             items(courses) { course ->
-                FilterChip(
-                    selected = selectedCourseId == course.id,
-                    onClick = { onCourseSelected(course.id) },
-                    label = { Text(course.name) },
-                    shape = RoundedCornerShape(20.dp)
+                SubjectChip(
+                    name = course.name,
+                    isActive = selectedCourseId == course.id,
+                    color = Color(course.color),
+                    onClick = { onCourseSelected(course.id) }
                 )
             }
         }
@@ -394,23 +484,73 @@ fun MataKuliahSection(courses: List<com.example.scheduleorganizer.data.entity.Co
 }
 
 @Composable
+fun SubjectChip(name: String, isActive: Boolean, color: Color? = null, onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier.clickable { onClick() },
+        shape = RoundedCornerShape(20.dp),
+        color = if (isActive) (color ?: MaterialTheme.colorScheme.primary) else Color.Transparent,
+        border = if (isActive) null else BorderStroke(2.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Text(
+            text = name,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (isActive) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
 fun ScheduleItem(schedule: Schedule, onDelete: () -> Unit, onEdit: () -> Unit, onToggleActive: (Boolean) -> Unit, onAdhere: () -> Unit) {
+    val categoryColor = when (schedule.category.lowercase()) {
+        "study" -> TempoIndigo
+        "class" -> TempoViolet
+        "sport" -> TempoGreen
+        "rest" -> TempoAmber
+        "personal" -> TempoPink
+        else -> TempoIndigo
+    }
+
     Card(
         modifier = Modifier
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = 16.dp, vertical = 5.dp)
             .fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.width(100.dp)) {
+        Box {
+            // Left colored border
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .fillMaxHeight()
+                    .align(Alignment.CenterStart)
+                    .background(categoryColor)
+            )
+
+            Row(
+                modifier = Modifier
+                    .padding(14.dp)
+                    .padding(start = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.width(72.dp)) {
+                    val timeParts = schedule.time.split(":")
+                    val hour = timeParts.getOrNull(0)?.toIntOrNull() ?: 0
+                    val amPm = if (hour < 12) "AM" else "PM"
                     Text(
-                        text = "${schedule.time} WIB",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        text = schedule.time,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = amPm,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -419,49 +559,57 @@ fun ScheduleItem(schedule: Schedule, onDelete: () -> Unit, onEdit: () -> Unit, o
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = schedule.title,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "🏫 ${schedule.category}",
-                        fontSize = 12.sp,
+                        text = schedule.category,
+                        fontSize = 10.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    Spacer(modifier = Modifier.height(5.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        val activeDays = schedule.days.split(",").mapNotNull { it.trim().toIntOrNull() }
+                        listOf("M", "S", "S", "R", "K", "J", "S").forEachIndexed { index, label ->
+                            val isDayActive = activeDays.contains(if (index == 0) 7 else index)
+                            Box(
+                                modifier = Modifier
+                                    .size(18.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isDayActive) categoryColor else MaterialTheme.colorScheme.background),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = label,
+                                    fontSize = 8.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isDayActive) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
                 }
 
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(8.dp))
 
                 Column(horizontalAlignment = Alignment.End) {
-                    IconButton(onClick = onEdit) {
-                        Icon(Icons.Default.Edit, contentDescription = "Edit Jadwal")
+                    Switch(
+                        checked = schedule.isActive,
+                        onCheckedChange = onToggleActive,
+                        modifier = Modifier.scale(0.8f)
+                    )
+                    Row {
+                        IconButton(onClick = onEdit, modifier = Modifier.size(24.dp)) {
+                            Icon(Icons.Default.Edit, contentDescription = "Edit", modifier = Modifier.size(16.dp))
+                        }
+                        IconButton(onClick = onDelete, modifier = Modifier.size(24.dp)) {
+                            Icon(Icons.Default.Delete, contentDescription = "Hapus", tint = TempoRed.copy(alpha = 0.7f), modifier = Modifier.size(16.dp))
+                        }
                     }
-                    IconButton(onClick = onDelete) {
-                        Icon(Icons.Default.Delete, contentDescription = "Hapus Jadwal", tint = Color.Red.copy(alpha = 0.5f))
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = formatScheduleDays(schedule.days),
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Clip
-                )
-                Spacer(modifier = Modifier.weight(1f))
-                Switch(
-                    checked = schedule.isActive,
-                    onCheckedChange = onToggleActive
-                )
-                IconButton(onClick = onAdhere) {
-                    Icon(Icons.Default.Check, contentDescription = "Tandai Dipatuhi", tint = Color.Green)
                 }
             }
         }

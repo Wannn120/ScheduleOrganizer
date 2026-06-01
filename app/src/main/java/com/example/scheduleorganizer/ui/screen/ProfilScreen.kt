@@ -28,7 +28,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.scheduleorganizer.ui.theme.*
 import com.example.scheduleorganizer.ui.MainViewModel
+import androidx.compose.foundation.border
+import androidx.compose.runtime.collectAsState
 import com.example.scheduleorganizer.ui.component.ManageCoursesDialog
 import com.example.scheduleorganizer.util.AlarmPreferences
 import com.example.scheduleorganizer.util.AISettings
@@ -38,6 +41,7 @@ import com.example.scheduleorganizer.util.ConsistencyManager
 fun ProfilScreen(viewModel: MainViewModel) {
     val userProfile by viewModel.userProfile.collectAsState()
     val tasks by viewModel.allTasks.collectAsState()
+    val courses by viewModel.allCourses.collectAsState()
     
     var showNameDialog by remember { mutableStateOf(false) }
     var showCourseDialog by remember { mutableStateOf(false) }
@@ -250,66 +254,71 @@ fun ProfilScreen(viewModel: MainViewModel) {
             ProfilSummarySection(
                 consistency = ConsistencyManager.getCurrentStreak(context),
                 totalTasks = tasks.size,
-                completed = tasks.filter { it.isCompleted }.size,
-                bestStreak = ConsistencyManager.getBestStreak(context)
+                completed = tasks.count { it.isCompleted },
+                subs = courses.size
             )
         }
         item {
             Card(
                 modifier = Modifier.padding(16.dp).fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Box { SnackbarHost(hostState = snackbarHostState) }
                 Column {
-                    ProfileMenuItem(icon = Icons.Default.Edit, label = "Ubah Nama") { 
+                    ProfileMenuItem(icon = "👤", label = "Ubah Nama") { 
                         showNameDialog = true
                     }
-                    HorizontalDivider()
-                    ProfileMenuItem(icon = Icons.Default.Book, label = "Kelola Mata Kuliah") { 
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
+                    ProfileMenuItem(icon = "📚", label = "Kelola Mata Kuliah") { 
                         showCourseDialog = true
                     }
-                    HorizontalDivider()
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
                     ProfileMenuItem(
-                        icon = if (viewModel.themeMode.value == 2) Icons.Default.BrightnessHigh else Icons.Default.Brightness4, 
-                        label = "Mode: ${when(viewModel.themeMode.value) { 1 -> "Terang" 2 -> "Gelap" else -> "Sistem" }}"
+                        icon = if (viewModel.themeMode.value == 2) "☀️" else "🌙", 
+                        label = "Dark Mode",
+                        trailingText = if (viewModel.themeMode.value == 2) "On" else "Off"
                     ) { 
-                        viewModel.themeMode.value = (viewModel.themeMode.value + 1) % 3
+                        viewModel.themeMode.value = if (viewModel.themeMode.value == 2) 1 else 2
                     }
-                    HorizontalDivider()
-                    ProfileMenuItem(icon = Icons.Default.Backup, label = "Backup Data") {
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
+                    ProfileMenuItem(icon = "📦", label = "Backup Data") {
                         exportLauncher.launch("schedule_organizer_backup.json")
                     }
-                    HorizontalDivider()
-                    ProfileMenuItem(icon = Icons.Default.Restore, label = "Import Data") {
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
+                    ProfileMenuItem(icon = "📥", label = "Import Data") {
                         importLauncher.launch(arrayOf("application/json"))
                     }
-                    HorizontalDivider()
-                    ProfileMenuItem(icon = Icons.Default.Backup, label = "Export Chat History") {
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
+                    ProfileMenuItem(icon = "📤", label = "Export Chat History") {
                         exportChatLauncher.launch("chat_history.json")
                     }
-                    HorizontalDivider()
-                    ProfileMenuItem(icon = Icons.Default.Restore, label = "Import Chat History") {
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
+                    ProfileMenuItem(icon = "📥", label = "Import Chat History") {
                         importChatLauncher.launch(arrayOf("application/json"))
                     }
-                    HorizontalDivider()
-                    ProfileMenuItem(icon = Icons.Default.Notifications, label = "Suara Alarm: $currentSoundLabel") {
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
+                    ProfileMenuItem(icon = "🔔", label = "Suara Alarm", trailingText = currentSoundLabel) {
                         showSoundDialog = true
                     }
-                    HorizontalDivider()
-                    ProfileMenuItem(icon = Icons.Default.Timer, label = "Durasi Fokus: ${viewModel.focusDuration.value} menit") {
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
+                    ProfileMenuItem(icon = "⏱", label = "Durasi Fokus", trailingText = "${viewModel.focusDuration.value}m") {
                         showFocusDurationDialog = true
                     }
-                    HorizontalDivider()
-                    ProfileMenuItem(icon = Icons.Default.ChatBubble, label = "AI Assistant: ${AISettings.getProvider(context).name}") {
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
+                    ProfileMenuItem(icon = "🤖", label = "AI Assistant", trailingText = AISettings.getProvider(context).name) {
                         showAIConfigDialog = true
                     }
-                    HorizontalDivider()
-                    ProfileMenuItem(icon = Icons.Default.Refresh, label = "Reset Data", color = Color.Red) {
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
+                    ProfileMenuItem(icon = "🔄", label = "Reset Data") {
                         viewModel.resetData()
                     }
                 }
             }
+        }
+        item {
+            Spacer(modifier = Modifier.height(100.dp))
         }
     }
 }
@@ -319,83 +328,85 @@ fun HeaderSectionProfil(name: String) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(250.dp)
             .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.primary,
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
-                    )
+                brush = Brush.linearGradient(
+                    colors = listOf(TempoIndigo, TempoPurple)
                 )
             )
-            .padding(24.dp),
+            .padding(top = 52.dp, start = 20.dp, end = 20.dp, bottom = 40.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 modifier = Modifier
-                    .size(100.dp)
+                    .size(72.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.3f)),
+                    .background(Color.White.copy(alpha = 0.2f))
+                    .border(3.dp, Color.White.copy(alpha = 0.5f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Default.Person, contentDescription = null, modifier = Modifier.size(64.dp), tint = Color.White)
+                Text(text = "🎓", fontSize = 30.sp)
             }
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(text = "Preferensi", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(text = name, color = Color.White.copy(alpha = 0.9f), fontSize = 18.sp)
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(text = name, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text(text = "mahasiswa@kampus.ac.id", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
         }
     }
 }
 
 @Composable
-fun ProfilSummarySection(consistency: Int, totalTasks: Int, completed: Int, bestStreak: Int) {
+fun ProfilSummarySection(consistency: Int, totalTasks: Int, completed: Int, subs: Int) {
     Card(
         modifier = Modifier
-            .padding(16.dp)
+            .padding(horizontal = 16.dp)
             .fillMaxWidth()
-            .offset(y = (-40).dp),
-        shape = RoundedCornerShape(16.dp),
+            .offset(y = (-20).dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceAround,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ProfilSummaryItem(value = "$consistency", label = "Konsisten")
-                ProfilSummaryItem(value = "$totalTasks", label = "Total Tugas")
-                ProfilSummaryItem(value = "$completed", label = "Selesai")
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(text = "Rekor konsistensi terbaik: $bestStreak hari", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(
+            modifier = Modifier.padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ProfilSummaryItem(modifier = Modifier.weight(1f), value = "$consistency", label = "Streak")
+            ProfilSummaryItem(modifier = Modifier.weight(1f), value = "$completed", label = "Selesai")
+            ProfilSummaryItem(modifier = Modifier.weight(1f), value = "$subs", label = "Matkul")
         }
     }
 }
 
 @Composable
-fun ProfilSummaryItem(value: String, label: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(text = value, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-        Text(text = label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+fun ProfilSummaryItem(modifier: Modifier = Modifier, value: String, label: String) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(text = value, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+        Text(text = label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
-fun ProfileMenuItem(icon: ImageVector, label: String, color: Color = MaterialTheme.colorScheme.onSurface, onClick: () -> Unit) {
+fun ProfileMenuItem(icon: String, label: String, trailingText: String? = null, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(16.dp),
+            .padding(vertical = 14.dp, horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = color)
-        Spacer(modifier = Modifier.width(16.dp))
-        Text(text = label, color = color, modifier = Modifier.weight(1f))
-        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Color.Gray)
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .background(MaterialTheme.colorScheme.background, RoundedCornerShape(10.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(text = icon, fontSize = 18.sp)
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(text = label, modifier = Modifier.weight(1f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        if (trailingText != null) {
+            Text(text = trailingText, fontSize = 12.sp, color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(end = 4.dp))
+        }
+        Text(text = "›", fontSize = 16.sp, color = MaterialTheme.colorScheme.outlineVariant)
     }
 }

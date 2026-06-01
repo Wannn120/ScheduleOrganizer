@@ -31,8 +31,16 @@ import com.example.scheduleorganizer.data.entity.Task
 import com.example.scheduleorganizer.ui.MainViewModel
 import com.example.scheduleorganizer.ui.component.EditTaskDialog
 import com.example.scheduleorganizer.util.AlarmScheduler
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.foundation.BorderStroke
+import com.example.scheduleorganizer.ui.theme.*
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import java.text.SimpleDateFormat
 import java.util.Locale
+import java.util.Calendar
 
 @Composable
 fun TugasScreen(viewModel: MainViewModel) {
@@ -50,16 +58,9 @@ fun TugasScreen(viewModel: MainViewModel) {
         tasks.filter { it.courseId == selectedCourseId }
     }
 
-    val sortedActiveTasks = filteredTasks
-        .filter { !it.isCompleted }
-        .sortedWith(compareByDescending<Task> { it.priority }.thenBy { it.dueDate })
-        .groupBy { it.priority }
+    val activeTasks = filteredTasks.filter { !it.isCompleted }.sortedBy { it.dueDate }
+    val completedTasks = filteredTasks.filter { it.isCompleted }.sortedByDescending { it.dueDate }
 
-    val sortedCompletedTasks = filteredTasks
-        .filter { it.isCompleted }
-        .sortedWith(compareByDescending<Task> { it.priority }.thenBy { it.dueDate })
-
-    val priorityLabel = mapOf(2 to "Prioritas Tinggi", 1 to "Prioritas Sedang", 0 to "Prioritas Rendah")
     val removingMap = remember { mutableStateMapOf<Long, Boolean>() }
     var confirmDeleteTask by remember { mutableStateOf<Task?>(null) }
 
@@ -87,71 +88,69 @@ fun TugasScreen(viewModel: MainViewModel) {
                 text = "📌 Semua Tugas",
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(16.dp),
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp
             )
         }
-        for (priority in listOf(2, 1, 0)) {
-            val tasksForPriority = sortedActiveTasks[priority].orEmpty()
-            if (tasksForPriority.isNotEmpty()) {
-                item {
-                    Text(
-                        text = priorityLabel[priority] ?: "Prioritas",
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
-                        fontWeight = FontWeight.SemiBold
+        
+        if (activeTasks.isEmpty()) {
+            item {
+                EmptyStateView(icon = "🎉", message = "Semua tugas selesai!")
+            }
+        } else {
+            items(activeTasks) { task ->
+                val isVisible = removingMap[task.id] != true
+                AnimatedVisibility(
+                    visible = isVisible,
+                    enter = fadeIn() + slideInHorizontally(initialOffsetX = { it / 4 }),
+                    exit = fadeOut() + slideOutHorizontally(targetOffsetX = { it / 4 })
+                ) {
+                    TaskItem(
+                        task = task,
+                        course = courses.find { it.id == task.courseId },
+                        onToggle = { viewModel.updateTask(task.copy(isCompleted = !task.isCompleted)) },
+                        onEdit = { editingTask = task },
+                        onDelete = { confirmDeleteTask = task }
                     )
-                }
-                items(tasksForPriority) { task ->
-                    val isVisible = removingMap[task.id] != true
-                    AnimatedVisibility(
-                        visible = isVisible,
-                        enter = fadeIn() + slideInHorizontally(initialOffsetX = { it / 4 }),
-                        exit = fadeOut() + slideOutHorizontally(targetOffsetX = { it / 4 })
-                    ) {
-                        TaskItem(
-                            task = task,
-                            courseName = courses.find { it.id == task.courseId }?.name,
-                            onToggle = { viewModel.updateTask(task.copy(isCompleted = !task.isCompleted)) },
-                            onEdit = { editingTask = task },
-                            onDelete = { confirmDeleteTask = task }
-                        )
-                    }
                 }
             }
         }
+        
         item {
             Text(
                 text = "✅ Selesai",
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(16.dp),
                 fontWeight = FontWeight.Bold,
-                color = Color.Gray
+                color = MaterialTheme.colorScheme.outlineVariant,
+                fontSize = 13.sp
             )
         }
-        val completedTasks = sortedCompletedTasks
+        
         if (completedTasks.isEmpty()) {
             item {
-                Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                    Text(text = "Tidak ada tugas.", color = Color.Gray)
-                }
+                EmptyStateView(icon = "📋", message = "Belum ada tugas selesai.")
             }
         } else {
             items(completedTasks) { task ->
-                    val isVisible = removingMap[task.id] != true
-                    AnimatedVisibility(
-                        visible = isVisible,
-                        enter = fadeIn() + slideInHorizontally(initialOffsetX = { it / 4 }),
-                        exit = fadeOut() + slideOutHorizontally(targetOffsetX = { it / 4 })
-                    ) {
-                        TaskItem(
-                            task = task,
-                            courseName = courses.find { it.id == task.courseId }?.name,
-                            onToggle = { viewModel.updateTask(task.copy(isCompleted = !task.isCompleted)) },
-                            onEdit = { editingTask = task },
-                            onDelete = { confirmDeleteTask = task }
-                        )
-                    }
+                val isVisible = removingMap[task.id] != true
+                AnimatedVisibility(
+                    visible = isVisible,
+                    enter = fadeIn() + slideInHorizontally(initialOffsetX = { it / 4 }),
+                    exit = fadeOut() + slideOutHorizontally(targetOffsetX = { it / 4 })
+                ) {
+                    TaskItem(
+                        task = task,
+                        course = courses.find { it.id == task.courseId },
+                        onToggle = { viewModel.updateTask(task.copy(isCompleted = !task.isCompleted)) },
+                        onEdit = { editingTask = task },
+                        onDelete = { confirmDeleteTask = task }
+                    )
                 }
+            }
+        }
+        item {
+            Spacer(modifier = Modifier.height(100.dp))
         }
     }
 
@@ -169,7 +168,6 @@ fun TugasScreen(viewModel: MainViewModel) {
                     confirmDeleteTask = null
                     coroutineScope.launch {
                         removingMap[task.id] = true
-                        // wait for animation to play
                         kotlinx.coroutines.delay(300)
                         AlarmScheduler.cancelTaskReminder(context, task.id)
                         viewModel.deleteTask(task)
@@ -191,52 +189,59 @@ fun TugasScreen(viewModel: MainViewModel) {
 }
 
 @Composable
+fun EmptyStateView(icon: String, message: String) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(text = icon, fontSize = 48.sp)
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(text = message, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
 fun HeaderSectionTugas() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(150.dp)
             .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.primary,
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
-                    )
+                brush = Brush.linearGradient(
+                    colors = listOf(TempoIndigo, TempoPurple)
                 )
             )
-            .padding(24.dp)
+            .padding(top = 52.dp, start = 20.dp, end = 20.dp, bottom = 20.dp)
     ) {
-        Text(
-            text = "Tugas",
-            color = Color.White,
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.align(Alignment.BottomStart)
-        )
+        Column {
+            Text(
+                text = "✅ Tugas",
+                color = Color.White,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = (-0.5).sp
+            )
+            Text(
+                text = "Diurutkan berdasarkan deadline terdekat",
+                color = Color.White.copy(alpha = 0.7f),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
     }
 }
 
 @Composable
 fun MataKuliahSectionTugas(courses: List<com.example.scheduleorganizer.data.entity.Course>, selectedCourseId: Long?, onCourseSelected: (Long?) -> Unit) {
     LazyRow(
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
-            FilterChip(
-                selected = selectedCourseId == null,
-                onClick = { onCourseSelected(null) },
-                label = { Text("Semua") },
-                shape = RoundedCornerShape(20.dp)
-            )
+            SubjectChip(name = "Semua", isActive = selectedCourseId == null, onClick = { onCourseSelected(null) })
         }
         items(courses) { course ->
-            FilterChip(
-                selected = selectedCourseId == course.id,
-                onClick = { onCourseSelected(course.id) },
-                label = { Text(course.name) },
-                shape = RoundedCornerShape(20.dp)
-            )
+            SubjectChip(name = course.name, isActive = selectedCourseId == course.id, color = Color(course.color), onClick = { onCourseSelected(course.id) })
         }
     }
 }
@@ -244,46 +249,117 @@ fun MataKuliahSectionTugas(courses: List<com.example.scheduleorganizer.data.enti
 @Composable
 fun TaskItem(
     task: Task,
-    courseName: String?,
+    course: com.example.scheduleorganizer.data.entity.Course?,
     onToggle: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val priorityColor = when (task.priority) {
+        2 -> TempoRed
+        1 -> TempoAmber
+        else -> TempoGreen
+    }
+    
+    val now = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
+    val diff = (task.dueDate - now) / (1000 * 60 * 60 * 24)
+    val (countdownText, countdownStyle) = when {
+        diff < 0 -> "Terlambat ${Math.abs(diff)}h" to (RedPriorityBg to TempoRed)
+        diff == 0L -> "Hari ini!" to (AmberPriorityBg to TempoAmber)
+        diff <= 3 -> "${diff}h lagi" to (RedPriorityBg to TempoRed)
+        else -> "${diff} hari lagi" to (GreenPriorityBg to TempoGreen)
+    }
+
     Card(
         modifier = Modifier
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = 16.dp, vertical = 5.dp)
             .fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = if (task.isCompleted) 0.5f else 1f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.Top
         ) {
-            RadioButton(selected = task.isCompleted, onClick = onToggle)
+            Box(
+                modifier = Modifier
+                    .padding(top = 6.dp)
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(priorityColor)
+            )
             Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = task.title, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .background(MaterialTheme.colorScheme.secondary, RoundedCornerShape(4.dp))
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
-                    ) {
-                        Text(text = courseName ?: "Personal", color = Color.White, fontSize = 10.sp)
+            
+            Surface(
+                modifier = Modifier
+                    .size(22.dp)
+                    .clickable { onToggle() },
+                shape = RoundedCornerShape(7.dp),
+                color = if (task.isCompleted) TempoIndigo else Color.Transparent,
+                border = if (task.isCompleted) null else BorderStroke(2.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                if (task.isCompleted) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("✓", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = "Priority: ${if (task.priority == 0) "Rendah" else if (task.priority == 1) "Sedang" else "Tinggi"}", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(text = "Deadline: ${SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(task.dueDate)}", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            IconButton(onClick = onEdit) {
-                Icon(Icons.Default.Edit, contentDescription = "Edit Tugas")
+            
+            Spacer(modifier = Modifier.width(12.dp))
+            
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = task.title,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
+                    color = if (task.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+                )
+                
+                Row(
+                    modifier = Modifier.padding(top = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val courseColor = course?.let { Color(it.color) } ?: TempoIndigo
+                    Surface(
+                        color = courseColor.copy(alpha = 0.15f),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text(
+                            text = course?.name ?: "Personal",
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = courseColor
+                        )
+                    }
+                    
+                    Text(
+                        text = "📅 ${SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(task.dueDate)}",
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    
+                    if (!task.isCompleted) {
+                        Surface(
+                            color = countdownStyle.first,
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text(
+                                text = countdownText,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = countdownStyle.second
+                            )
+                        }
+                    }
+                }
             }
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, contentDescription = "Hapus Tugas", tint = Color.Red)
+            
+            IconButton(onClick = onDelete, modifier = Modifier.size(24.dp)) {
+                Text("×", fontSize = 18.sp, color = MaterialTheme.colorScheme.outlineVariant)
             }
         }
     }

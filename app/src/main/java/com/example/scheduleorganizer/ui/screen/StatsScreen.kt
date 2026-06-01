@@ -14,7 +14,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.scheduleorganizer.ui.theme.*
+import androidx.compose.ui.text.style.TextAlign
 import com.example.scheduleorganizer.ui.MainViewModel
+import androidx.compose.runtime.collectAsState
 import com.example.scheduleorganizer.util.ConsistencyManager
 import java.util.Calendar
 
@@ -22,25 +25,19 @@ import java.util.Calendar
 fun StatsScreen(viewModel: MainViewModel) {
     val tasks by viewModel.allTasks.collectAsState()
     val courses by viewModel.allCourses.collectAsState()
+    val schedules by viewModel.allSchedules.collectAsState()
     val context = LocalContext.current
     val currentStreak = ConsistencyManager.getCurrentStreak(context)
-    val bestStreak = ConsistencyManager.getBestStreak(context)
     val completedTasksCount = tasks.count { it.isCompleted }
+    val activeAlarmsCount = schedules.count { it.isActive }
 
     val dayNames = listOf("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
     val weeklyStats = List(7) { index ->
         tasks.count { task ->
+            if (!task.isCompleted) return@count false
             val calendar = Calendar.getInstance().apply { timeInMillis = task.dueDate }
             val weekday = (calendar.get(Calendar.DAY_OF_WEEK) + 5) % 7
             weekday == index
-        }
-    }
-
-    val categories = listOf("Personal") + courses.map { it.name }
-    val categoryStats = categories.map { cat ->
-        tasks.count { task ->
-            val course = courses.find { it.id == task.courseId }
-            (cat == "Personal" && task.courseId == null) || (course?.name == cat)
         }
     }
 
@@ -53,49 +50,88 @@ fun StatsScreen(viewModel: MainViewModel) {
             HeaderSectionStats()
         }
         item {
-            Row(modifier = Modifier.padding(16.dp)) {
-                StatSummaryCard(
-                    modifier = Modifier.weight(1f),
-                    icon = "🔥",
-                    value = "$currentStreak",
-                    label = "Konsisten"
-                )
-                Spacer(modifier = Modifier.width(16.dp))
-                StatSummaryCard(
-                    modifier = Modifier.weight(1f),
-                    icon = "✅",
-                    value = "$completedTasksCount",
-                    label = "Tugas Selesai"
-                )
-            }
-        }
-        if (tasks.isEmpty()) {
-            item {
-                Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                    Text(text = "Belum ada statistik. Tambahkan tugas atau jadwal untuk melihat progres.", color = Color.Gray)
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StatSummaryCard(
+                        modifier = Modifier.weight(1f),
+                        icon = "⚡",
+                        value = "$completedTasksCount",
+                        label = "Tugas Selesai"
+                    )
+                    StatSummaryCard(
+                        modifier = Modifier.weight(1f),
+                        icon = "🔥",
+                        value = "$currentStreak",
+                        label = "Hari Streak"
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StatSummaryCard(
+                        modifier = Modifier.weight(1f),
+                        icon = "⏰",
+                        value = "$activeAlarmsCount",
+                        label = "Alarm Aktif"
+                    )
+                    StatSummaryCard(
+                        modifier = Modifier.weight(1f),
+                        icon = "📚",
+                        value = "${courses.size}",
+                        label = "Mata Kuliah"
+                    )
                 }
             }
-        } else {
-            item {
-                ChartCard(title = "Tugas per Minggu", labels = dayNames, values = weeklyStats)
-            }
-            item {
-                val displayCats = categories.map { it.take(3) }
-                ChartCard(title = "Kategori Aktivitas", labels = displayCats, values = categoryStats)
-            }
-            item {
-                Card(
-                    modifier = Modifier
-                        .padding(16.dp)
-                        .fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(text = "Rekor konsistensi terbaik: $bestStreak hari", fontWeight = FontWeight.Bold)
+        }
+        
+        item {
+            ChartCard(title = "Tugas Selesai Minggu Ini", labels = dayNames, values = weeklyStats)
+        }
+        
+        item {
+            Card(
+                modifier = Modifier
+                    .padding(16.dp)
+                    .fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(text = "Mata Kuliah Paling Aktif", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    if (courses.isEmpty()) {
+                        Text(text = "Belum ada mata kuliah.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                    } else {
+                        courses.forEach { course ->
+                            val totalTasks = tasks.count { it.courseId == course.id }
+                            val completedTasks = tasks.count { it.courseId == course.id && it.isCompleted }
+                            val progress = if (totalTasks > 0) completedTasks.toFloat() / totalTasks else 0f
+                            
+                            Column(modifier = Modifier.padding(bottom = 10.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(text = course.name, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(text = "$completedTasks/$totalTasks selesai", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Spacer(modifier = Modifier.height(4.dp))
+                                LinearProgressIndicator(
+                                    progress = progress,
+                                    modifier = Modifier.fillMaxWidth().height(8.dp).background(MaterialTheme.colorScheme.background, RoundedCornerShape(4.dp)),
+                                    color = Color(course.color),
+                                    trackColor = MaterialTheme.colorScheme.background
+                                )
+                            }
+                        }
                     }
                 }
             }
+        }
+        
+        item {
+            Spacer(modifier = Modifier.height(100.dp))
         }
     }
 }
@@ -105,28 +141,26 @@ fun HeaderSectionStats() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(150.dp)
             .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.primary,
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
-                    )
+                brush = Brush.linearGradient(
+                    colors = listOf(TempoIndigo, TempoPurple)
                 )
             )
-            .padding(24.dp)
+            .padding(top = 52.dp, start = 20.dp, end = 20.dp, bottom = 24.dp)
     ) {
         Column {
             Text(
-                text = "Statistik",
+                text = "📊 Statistik",
                 color = Color.White,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold
+                fontSize = 22.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = (-0.5).sp
             )
             Text(
-                text = "Lihat progres kamu",
-                color = Color.White.copy(alpha = 0.8f),
-                fontSize = 16.sp
+                text = "Pantau produktivitasmu",
+                color = Color.White.copy(alpha = 0.7f),
+                fontSize = 12.sp,
+                modifier = Modifier.padding(top = 2.dp)
             )
         }
     }
@@ -136,13 +170,15 @@ fun HeaderSectionStats() {
 fun StatSummaryCard(modifier: Modifier, icon: String, value: String, label: String) {
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(text = icon, fontSize = 24.sp)
-            Text(text = value, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-            Text(text = label, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(text = value, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+            Text(text = label, fontSize = 11.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
         }
     }
 }
@@ -154,43 +190,43 @@ fun ChartCard(title: String, labels: List<String>, values: List<Int>) {
         modifier = Modifier
             .padding(16.dp)
             .fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(text = title, fontWeight = FontWeight.Bold)
-            Spacer(modifier = Modifier.height(16.dp))
+            Text(text = title, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Spacer(modifier = Modifier.height(12.dp))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(120.dp),
-                horizontalArrangement = Arrangement.SpaceAround,
+                    .height(80.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.Bottom
             ) {
-                values.forEach { value ->
-                    val barHeight = (value.toFloat() / maxValue * 100).toInt().coerceAtLeast(5)
-                    Box(
-                        modifier = Modifier
-                            .width(24.dp)
-                            .height(barHeight.dp)
-                            .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceAround
-            ) {
-                labels.forEach { label ->
-                    Text(
-                        text = label, 
-                        fontSize = 10.sp, 
-                        modifier = Modifier.width(32.dp), 
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        maxLines = 1,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                values.forEachIndexed { index, value ->
+                    val barHeight = (value.toFloat() / maxValue * 72).toInt().coerceAtLeast(8)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(barHeight.dp)
+                                .background(
+                                    brush = Brush.verticalGradient(listOf(TempoIndigo, TempoPurple)),
+                                    shape = RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)
+                                )
+                        )
+                        Text(
+                            text = labels[index],
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }

@@ -42,6 +42,12 @@ import com.example.scheduleorganizer.ui.MainViewModelFactory
 import kotlinx.coroutines.launch
 import com.example.scheduleorganizer.ui.screen.*
 import com.example.scheduleorganizer.ui.theme.ScheduleOrganizerTheme
+import com.example.scheduleorganizer.ui.theme.TempoIndigo
+import com.example.scheduleorganizer.ui.theme.TempoPurple
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.background
 import com.example.scheduleorganizer.util.BackupManager
 import com.example.scheduleorganizer.util.ConsistencyManager
 
@@ -174,25 +180,21 @@ fun ScheduleOrganizerApp(viewModel: MainViewModel) {
     var showOnboardingDialog by remember { mutableStateOf(prefs.getBoolean("first_launch", true)) }
     var nameInput by remember { mutableStateOf("") }
     val globalSnackbarHostState = remember { SnackbarHostState() }
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-
-    // Remove the LaunchedEffect that was prematurely dismissing the dialog
-    // based on userProfile state, as it caused the dialog to disappear immediately.
 
     if (showOnboardingDialog) {
         AlertDialog(
             onDismissRequest = { },
-            title = { Text("Selamat datang!") },
+            title = { Text("Selamat datang!", fontWeight = FontWeight.Bold) },
             text = {
                 Column {
-                    Text("Masukkan nama Anda untuk memulai. Nama ini akan digunakan di halaman profil dan sapaan.")
+                    Text("Masukkan nama Anda untuk memulai. Nama ini akan digunakan di halaman profil dan sapaan.", fontSize = 14.sp)
                     Spacer(modifier = Modifier.height(12.dp))
                     TextField(
                         value = nameInput,
                         onValueChange = { nameInput = it },
                         label = { Text("Nama Anda") },
-                        placeholder = { Text("Contoh: Budi") },
+                        placeholder = { Text("Contoh: Rizky") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -205,9 +207,6 @@ fun ScheduleOrganizerApp(viewModel: MainViewModel) {
                         viewModel.insertUserProfile(nameInput.trim())
                         prefs.edit().putBoolean("first_launch", false).apply()
                         showOnboardingDialog = false
-                        if (!prefs.getBoolean("tour_completed", false)) {
-                            showTourGuide = true
-                        }
                     }
                 ) {
                     Text("Mulai Sekarang")
@@ -220,17 +219,8 @@ fun ScheduleOrganizerApp(viewModel: MainViewModel) {
         Screen.Home,
         Screen.Jadwal,
         Screen.Tugas,
-        Screen.Stats
-    )
-    val drawerScreens = listOf(
-        Screen.Home,
-        Screen.Jadwal,
-        Screen.Tugas,
         Screen.Stats,
-        Screen.Notes,
-        Screen.Tour,
-        Screen.Profil,
-        Screen.Chat
+        Screen.Profil
     )
 
     ScheduleOrganizerTheme(darkTheme = when(viewModel.themeMode.value) {
@@ -238,38 +228,36 @@ fun ScheduleOrganizerApp(viewModel: MainViewModel) {
         2 -> true
         else -> isSystemInDarkTheme()
     }) {
-        // provide application context to viewModel for background tasks
         LaunchedEffect(Unit) { viewModel.appContext = context }
-        if (showTourGuide) {
-            TourGuideScreen(
-                onSkip = {
-                    prefs.edit().putBoolean("tour_completed", true).apply()
-                    showTourGuide = false
-                },
-                onFinish = {
-                    prefs.edit().putBoolean("tour_completed", true).apply()
-                    showTourGuide = false
-                }
-            )
-        } else {
-            ModalNavigationDrawer(
-                drawerState = drawerState,
-                drawerContent = {
-                ModalDrawerSheet {
-                    Text(
-                        text = "Schedule Organizer",
-                        modifier = Modifier.padding(16.dp),
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                    Divider()
+        
+        Scaffold(
+            bottomBar = {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 8.dp
+                ) {
                     val navBackStackEntry by navController.currentBackStackEntryAsState()
                     val currentDestination = navBackStackEntry?.destination
-                    drawerScreens.forEach { screen ->
-                        NavigationDrawerItem(
-                            label = { Text(screen.label) },
-                            selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
+                    items.forEach { screen ->
+                        val selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true
+                        NavigationBarItem(
+                            icon = { 
+                                Icon(
+                                    imageVector = screen.icon, 
+                                    contentDescription = null,
+                                    tint = if (selected) TempoIndigo else MaterialTheme.colorScheme.outlineVariant
+                                ) 
+                            },
+                            label = { 
+                                Text(
+                                    text = screen.label,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (selected) TempoIndigo else MaterialTheme.colorScheme.outlineVariant
+                                ) 
+                            },
+                            selected = selected,
                             onClick = {
-                                scope.launch { drawerState.close() }
                                 navController.navigate(screen.route) {
                                     popUpTo(navController.graph.findStartDestination().id) {
                                         saveState = true
@@ -278,58 +266,27 @@ fun ScheduleOrganizerApp(viewModel: MainViewModel) {
                                     restoreState = true
                                 }
                             },
-                            icon = { Icon(screen.icon, contentDescription = null) },
-                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
-                        )
-                    }
-                }
-            }
-        ) {
-            Scaffold(
-                topBar = {
-                    CenterAlignedTopAppBar(
-                        title = { Text("Schedule Organizer") },
-                        navigationIcon = {
-                            IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                                Icon(Icons.Default.MoreVert, contentDescription = "Menu")
-                            }
-                        }
-                    )
-                },
-            bottomBar = {
-                NavigationBar {
-                    val navBackStackEntry by navController.currentBackStackEntryAsState()
-                    val currentDestination = navBackStackEntry?.destination
-                    items.forEach { screen ->
-                        NavigationBarItem(
-                            icon = { Icon(screen.icon, contentDescription = null) },
-                            label = { Text(screen.label) },
-                            selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
-                            onClick = {
-                                if (screen.route == Screen.Home.route) {
-                                    navController.popBackStack(Screen.Home.route, false)
-                                }
-                                navController.navigate(screen.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            }
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = Color.Transparent
+                            )
                         )
                     }
                 }
             },
             floatingActionButton = {
                 if (currentRoute in listOf(Screen.Home.route, Screen.Jadwal.route, Screen.Tugas.route)) {
-                    FloatingActionButton(
+                        FloatingActionButton(
                         onClick = { showAddMenuDialog = true },
-                        containerColor = MaterialTheme.colorScheme.primary,
+                        containerColor = Color.Transparent,
                         contentColor = Color.White,
-                        shape = CircleShape
+                        shape = CircleShape,
+                        elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
+                        modifier = Modifier
+                            .padding(bottom = 10.dp)
+                            .size(56.dp)
+                            .background(Brush.linearGradient(listOf(TempoIndigo, TempoPurple)), CircleShape)
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = "Add")
+                        Icon(Icons.Default.Add, contentDescription = "Add", modifier = Modifier.size(24.dp))
                     }
                 }
             }
@@ -337,34 +294,35 @@ fun ScheduleOrganizerApp(viewModel: MainViewModel) {
             if (showAddMenuDialog) {
                 AlertDialog(
                     onDismissRequest = { showAddMenuDialog = false },
-                    title = { Text("Pilih Opsi") },
-                    text = { Text(if (currentRoute == Screen.Tugas.route) "Tambahkan tugas baru di halaman Tugas." else "Tambahkan jadwal baru di halaman Jadwal atau kelola kategori.") },
-                    confirmButton = {
-                        Button(
-                            onClick = {
-                                selectedAddDialogType = if (currentRoute == Screen.Tugas.route) AddDialogType.Task else AddDialogType.Schedule
-                                showAddMenuDialog = false
-                                showAddDialog = true
-                            }
-                        ) { Text(if (currentRoute == Screen.Tugas.route) "Tambah Tugas" else "Tambah Jadwal") }
-                    },
-                    dismissButton = {
-                        if (currentRoute == Screen.Tugas.route) {
-                            TextButton(onClick = { showAddMenuDialog = false }) { Text("Kembali") }
-                        } else {
+                    title = { Text("Tambah Baru", fontWeight = FontWeight.Bold) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Button(
                                 onClick = {
+                                    selectedAddDialogType = AddDialogType.Schedule
                                     showAddMenuDialog = false
-                                    showManageCourses = true
+                                    showAddDialog = true
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
-                            ) { Text("Kelola Kategori") }
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = TempoIndigo)
+                            ) { Text("⏰ Aktivitas / Alarm") }
+                            
+                            Button(
+                                onClick = {
+                                    selectedAddDialogType = AddDialogType.Task
+                                    showAddMenuDialog = false
+                                    showAddDialog = true
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = TempoIndigo.copy(alpha = 0.8f))
+                            ) { Text("✅ Tugas / Deadline") }
                         }
+                    },
+                    confirmButton = {},
+                    dismissButton = {
+                        TextButton(onClick = { showAddMenuDialog = false }) { Text("Batal") }
                     }
                 )
-            }
-            if (showManageCourses) {
-                com.example.scheduleorganizer.ui.component.ManageCoursesDialog(viewModel) { showManageCourses = false }
             }
             if (showAddDialog) {
                 when (selectedAddDialogType) {
@@ -388,6 +346,7 @@ fun ScheduleOrganizerApp(viewModel: MainViewModel) {
                     composable(Screen.Jadwal.route) { JadwalScreen(viewModel) }
                     composable(Screen.Tugas.route) { TugasScreen(viewModel) }
                     composable(Screen.Stats.route) { StatsScreen(viewModel) }
+                    composable(Screen.Profil.route) { ProfilScreen(viewModel) }
                     composable(Screen.Notes.route) {
                         NotesScreen(
                             viewModel,
@@ -395,16 +354,6 @@ fun ScheduleOrganizerApp(viewModel: MainViewModel) {
                             onOpenChat = { navController.navigate(Screen.Chat.route) }
                         )
                     }
-                    composable(Screen.Tour.route) {
-                        TourGuideScreen(
-                            onSkip = { navController.popBackStack() },
-                            onFinish = {
-                                prefs.edit().putBoolean("tour_completed", true).apply()
-                                navController.popBackStack()
-                            }
-                        )
-                    }
-                    composable(Screen.Profil.route) { ProfilScreen(viewModel) }
                     composable(Screen.Chat.route) { ChatScreen(viewModel) }
                 }
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -413,6 +362,4 @@ fun ScheduleOrganizerApp(viewModel: MainViewModel) {
             }
         }
     }
-}
-}
 }
