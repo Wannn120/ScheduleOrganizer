@@ -6,15 +6,15 @@ plugins {
 }
 
 android {
-    namespace = "com.wannn120.scheduleorganizer"
+    namespace = "com.example.scheduleorganizer"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.wannn120.scheduleorganizer"
+        applicationId = "com.example.scheduleorganizer"
         minSdk = 24
         targetSdk = 36
         versionCode = 2
-        versionName = "1.1"
+        versionName = "1.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
